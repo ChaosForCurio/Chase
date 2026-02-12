@@ -1,0 +1,7 @@
+src/components/ChessBoard.tsx(30,21): error TS2322: Type 'Map<string, string[]> | undefined' is not assignable to type 'Dests | undefined'.
+  Type 'Map<string, string[]>' is not assignable to type 'Map<Key, Key[]>'.
+    Type 'string' is not assignable to type 'Key'.
+src/components/ChessBoard.tsx(40,47): error TS2322: Type 'Map<string, string[]> | undefined' is not assignable to type 'Dests | undefined'.
+  Type 'Map<string, string[]>' is not assignable to type 'Map<Key, Key[]>'.
+    Type 'string' is not assignable to type 'Key'.
+src/hooks/useChessGame.ts(1,41): error TS6133: 'useEffect' is declared but its value is never read.

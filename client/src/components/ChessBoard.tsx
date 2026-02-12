@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Chessground } from 'chessground';
+import type { Key } from 'chessground/types';
 // Note: You might need to install chessground types or assets manually if not included.
 // Also chessground standard theme might need specific CSS import.
 
@@ -11,7 +12,7 @@ interface ChessBoardProps {
     onMove: (from: string, to: string) => void;
     orientation?: 'white' | 'black';
     turnColor?: 'white' | 'black';
-    dests?: Map<string, string[]>;
+    dests?: Map<Key, Key[]>;
 }
 
 export const ChessBoard: React.FC<ChessBoardProps> = ({ fen, onMove, orientation = 'white', dests }) => {

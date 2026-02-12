@@ -70,49 +70,52 @@ def make_move(request: MoveRequest):
             result=result
         )
 
-    # 4. Get AI Move
-    try:
-        updated_history = history + [user_move_uci]
-        ai_move_uci = get_ai_move(new_fen_after_user, updated_history)
-        
-        if not ai_move_uci:
-             return MoveResponse(
-                fen=new_fen_after_user,
-                ai_move="",
-                message="AI failed to generate move",
-                game_over=False
-            )
-
-        # 5. Validate AI Move (Paranoia check)
-        if not validate_move(new_fen_after_user, ai_move_uci):
-             # Fallback logic could go here
-             return MoveResponse(
-                fen=new_fen_after_user,
-                ai_move="",
-                message=f"AI generated illegal move: {ai_move_uci}",
-                game_over=False
-            )
+    # 4. Get AI Move with Retries
+    ai_move_uci = None
+    max_retries = 3
+    current_attempt_fen = new_fen_after_user
+    
+    for attempt in range(max_retries):
+        try:
+             # Pass attempt number to prompt (optional, implementation dependent)
+            updated_history = history + [user_move_uci]
+            # If we had a previous failed attempt, maybe we could feed that back, but simpler to just retry
+            ai_move_candidate = get_ai_move(current_attempt_fen, updated_history)
             
-        # 6. Update Board with AI Move
-        final_fen = update_board(new_fen_after_user, ai_move_uci)
-        
-        # 7. Check for Game Over after AI Move
-        game_over = is_game_over(final_fen)
-        result = get_game_result(final_fen) if game_over else None
+            if not ai_move_candidate:
+                logger.warning(f"AI failed to generate move on attempt {attempt + 1}")
+                continue
 
-        return MoveResponse(
-            fen=final_fen,
-            ai_move=ai_move_uci,
-            message="Move successful",
-            game_over=game_over,
-            result=result
-        )
+            # 5. Validate AI Move (Paranoia check)
+            if validate_move(current_attempt_fen, ai_move_candidate):
+                ai_move_uci = ai_move_candidate
+                break
+            else:
+                logger.warning(f"AI generated illegal move on attempt {attempt + 1}: {ai_move_candidate}")
+                # We could potentially add this illegal move to the prompt to say "Don't play X", but 
+                # stateless retry is often enough for simple cases.
+        except Exception as e:
+             logger.error(f"Error getting AI move attempt {attempt + 1}: {e}")
 
-    except Exception as e:
-        print(f"Error processing move: {e}")
-        return MoveResponse(
-            fen=fen,
+    if not ai_move_uci:
+         return MoveResponse(
+            fen=new_fen_after_user,
             ai_move="",
-            message=f"Internal error: {e}",
+            message="AI failed to generate a valid move after retries",
             game_over=False
         )
+
+    # 6. Update Board with AI Move
+    final_fen = update_board(new_fen_after_user, ai_move_uci)
+    
+    # 7. Check for Game Over after AI Move
+    game_over = is_game_over(final_fen)
+    result = get_game_result(final_fen) if game_over else None
+
+    return MoveResponse(
+        fen=final_fen,
+        ai_move=ai_move_uci,
+        message="Move successful",
+        game_over=game_over,
+        result=result
+    )
